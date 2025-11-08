@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Amortization Calculator</title>
+    <!-- External libraries for PDF and Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- ✅ FIXED: Use Flask's url_for for static files -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/calculator.css') }}">
+</head>
+
+<body>
+    <!-- Floating Basic Icon Button -->
+    <a class="basic-icon-btn" title="Basic Calculator" href="{{ url_for('routes.basic') }}" style="text-decoration: none;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 12L12 3L21 12H18V21H6V12H3Z" stroke="green" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" />
+        </svg>
+    </a>
+
+    <div class="container">
+        <header>
+            <h1>LOAN AMORTIZATION CALCULATOR</h1>
+        </header>
+
+        <!-- Calculator Input Section -->
+        <section class="calculator">
+            <div class="form-group">
+                <label for="loanAmount">Loan Amount (USD)</label>
+                <input type="number" id="loanAmount" value="10000" min="1" step="100">
+            </div>
+
+            <div class="form-group">
+                <label>Repayment Period</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="months" name="termType" value="months" checked>
+                        <label for="months">Months</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="years" name="termType" value="years">
+                        <label for="years">Years</label>
+                    </div>
+                </div>
+                <input type="number" id="repaymentTerm" value="60" min="1" step="1">
+            </div>
+
+            <div class="form-group">
+                <label for="interestRate">Annual Interest Rate (%)</label>
+                <input type="number" id="interestRate" value="5" min="0" step="0.01">
+            </div>
+
+            <div class="form-group">
+                <label>Payment Method</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="linear" name="paymentMethod" value="linear" checked>
+                        <label for="linear">Linear</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="annuity" name="paymentMethod" value="annuity">
+                        <label for="annuity">Annuity</label>
+                    </div>
+                </div>
+            </div>
+
+            <button id="calculateBtn" class="calculate-btn" onclick="calculateLoan()">Calculate</button>
+        </section>
+
+        <!-- Results Section (initially hidden) -->
+        <section class="results" id="resultsSection" style="display: none;">
+            <div class="summary">
+                <div class="summary-item">
+                    <div>Periodic Payment</div>
+                    <div class="summary-value" id="periodicPayment">$208.33</div>
+                </div>
+                <div class="summary-item">
+                    <div>Total Interest</div>
+                    <div class="summary-value" id="totalInterest">$1,270.83</div>
+                </div>
+                <div class="summary-item">
+                    <div>Total Payment</div>
+                    <div class="summary-value" id="totalPayment">$11,270.83</div>
+                </div>
+            </div>
+
+            <div class="export-buttons">
+                <button id="exportPdfBtn" class="export-btn pdf-btn">Export as PDF</button>
+                <button id="exportExcelBtn" class="export-btn excel-btn">Export as Excel</button>
+            </div>
+
+            <button id="toggleScheduleBtn" class="toggle-schedule">Show Amortization Schedule</button>
+
+            <div class="amortization-schedule" id="amortizationSchedule" style="display: none;">
+                <table id="scheduleTable">
+                    <thead>
+                        <tr>
+                            <th class="period-col">Period</th>
+                            <th>Payment</th>
+                            <th>Principal</th>
+                            <th>Interest</th>
+                            <th>Remaining Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody">
+                        <!-- Table rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Function to handle form submission
+        async function calculateLoan() {
+            console.log('=== calculateLoan() function called ===');
+            
+            const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+            const interestRate = parseFloat(document.getElementById('interestRate').value);
+            let repaymentTerm = parseInt(document.getElementById('repaymentTerm').value);
+            const termType = document.querySelector('input[name="termType"]:checked').value;
+            
+            console.log('Input values:', { loanAmount, interestRate, repaymentTerm, termType });
+            
+            // Validate inputs
+            if (isNaN(loanAmount) || isNaN(interestRate) || isNaN(repaymentTerm)) {
+                alert('Please fill in all fields with valid numbers');
+                return;
+            }
+            
+            // Convert years to months if needed
+            if (termType === 'years') {
+                repaymentTerm = repaymentTerm * 12;
+            }
+
+            console.log('Sending request to /calculate:', { loanAmount, interestRate, repaymentTerm });
+
+            try {
+                const response = await fetch('/calculate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        loan_amount: loanAmount,
+                        interest_rate: interestRate,
+                        loan_term: repaymentTerm
+                    })
+                });
+
+                const data = await response.json();
+                console.log('Received response:', data);
+                
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+                console.log('Response data:', data);
+                
+                if (response.ok && data.success) {
+                    // Update the UI with the calculation results
+                    document.getElementById('periodicPayment').textContent = `$${data.data.monthly_payment.toFixed(2)}`;
+                    document.getElementById('totalInterest').textContent = `$${data.data.total_interest.toFixed(2)}`;
+                    document.getElementById('totalPayment').textContent = `$${data.data.total_payment.toFixed(2)}`;
+                    
+                    // Show the results section
+                    document.getElementById('resultsSection').style.display = 'block';
+                    
+                    // Generate and display the amortization schedule
+                    generateAmortizationSchedule(data.schedule);
+                } else {
+                    const errorMsg = data.error || data.message || 'Failed to calculate loan';
+                    console.error('Server error:', errorMsg);
+                    alert('Error: ' + errorMsg + '\n\nCheck the browser console (F12) for more details.');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                alert('Error: ' + error.message + '\n\nCheck the browser console (F12) for more details.');
+            }
+        }
+
+        // Function to generate amortization schedule
+        function generateAmortizationSchedule(scheduleData) {
+            const scheduleBody = document.getElementById('scheduleBody');
+            scheduleBody.innerHTML = '';
+            
+            scheduleData.forEach(row => {
+                const tableRow = document.createElement('tr');
+                tableRow.innerHTML = `
+                    <td class="period-col">${row.period}</td>
+                    <td>$${row.payment.toFixed(2)}</td>
+                    <td>$${row.principal.toFixed(2)}</td>
+                    <td>$${row.interest.toFixed(2)}</td>
+                    <td>$${row.remaining_balance.toFixed(2)}</td>
+                `;
+                scheduleBody.appendChild(tableRow);
+            });
+        }
+
+        // Toggle schedule visibility
+        document.getElementById('toggleScheduleBtn').addEventListener('click', function() {
+            const schedule = document.getElementById('amortizationSchedule');
+            const button = document.getElementById('toggleScheduleBtn');
+            
+            if (schedule.style.display === 'none') {
+                schedule.style.display = 'block';
+                button.textContent = 'Hide Amortization Schedule';
+            } else {
+                schedule.style.display = 'none';
+                button.textContent = 'Show Amortization Schedule';
+            }
+        });
+
+        // Export to PDF function
+        document.getElementById('exportPdfBtn').addEventListener('click', function() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Add title
+            doc.setFontSize(18);
+            doc.text('Loan Amortization Schedule', 14, 20);
+            
+            // Add summary
+            doc.setFontSize(12);
+            doc.text(`Loan Amount: $${document.getElementById('loanAmount').value}`, 14, 40);
+            doc.text(`Interest Rate: ${document.getElementById('interestRate').value}%`, 14, 50);
+            doc.text(`Term: ${document.getElementById('repaymentTerm').value} ${document.querySelector('input[name="termType"]:checked').value}`, 14, 60);
+            doc.text(`Monthly Payment: ${document.getElementById('periodicPayment').textContent}`, 14, 70);
+            doc.text(`Total Interest: ${document.getElementById('totalInterest').textContent}`, 14, 80);
+            
+            // Add table
+            doc.autoTable({
+                html: '#scheduleTable',
+                startY: 90,
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [41, 128, 185] }
+            });
+            
+            // Save the PDF
+            doc.save('loan_amortization_schedule.pdf');
+        });
+
+        // Export to Excel function
+        document.getElementById('exportExcelBtn').addEventListener('click', function() {
+            const table = document.getElementById('scheduleTable');
+            const ws = XLSX.utils.table_to_sheet(table);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Amortization Schedule');
+            
+            // Add summary data
+            const summaryData = [
+                ['Loan Details', ''],
+                ['Loan Amount', document.getElementById('loanAmount').value],
+                ['Interest Rate', document.getElementById('interestRate').value + '%'],
+                ['Term', `${document.getElementById('repaymentTerm').value} ${document.querySelector('input[name="termType"]:checked').value}`],
+                ['Monthly Payment', document.getElementById('periodicPayment').textContent],
+                ['Total Interest', document.getElementById('totalInterest').textContent],
+                ['Total Payment', document.getElementById('totalPayment').textContent],
+                ['', ''],
+                ['Amortization Schedule', '']
+            ];
+            
+            XLSX.utils.sheet_add_aoa(ws, summaryData, { origin: -1 });
+            
+            // Save the Excel file
+            XLSX.writeFile(wb, 'loan_amortization_schedule.xlsx');
+        });
+
+        // Initialize the page
+        console.log('Loan Calculator loaded successfully');
+    </script>
+</body>
+</html>

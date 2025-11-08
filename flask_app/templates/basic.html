@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific & Basic Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/basic.css') }}">
+</head>
+
+<body>
+    <!-- Back to Loan Calculator Button -->
+    <button onclick="window.location.href='/'" style="position: fixed; top: 20px; left: 20px; padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; z-index: 1000; font-size: 16px;">
+        ← Back to Loan Calculator
+    </button>
+
+    <div class="container">
+        <!-- Basic Calculator -->
+        <div class="calculator basic-calculator">
+            <div class="calculator-header">
+                <h1>BASIC CALCULATOR</h1>
+            </div>
+
+            <div class="calculator-display">
+                <input type="text" class="display" id="basic-display" value="0" readonly>
+            </div>
+
+            <div class="calculator-body">
+                <div class="calculator-buttons">
+                    <!-- Row 1 - Operators -->
+                    <button class="basic-btn btn-operator" data-action="add">+</button>
+                    <button class="basic-btn btn-operator" data-action="subtract">-</button>
+                    <button class="basic-btn btn-operator" data-action="multiply">×</button>
+                    <button class="basic-btn btn-operator" data-action="divide">÷</button>
+
+                    <!-- Row 2 - Numbers 7,8,9 -->
+                    <button class="basic-btn btn-number" data-number="7">7</button>
+                    <button class="basic-btn btn-number" data-number="8">8</button>
+                    <button class="basic-btn btn-number" data-number="9">9</button>
+
+                    <!-- Row 3 - Numbers 4,5,6 -->
+                    <button class="basic-btn btn-number" data-number="4">4</button>
+                    <button class="basic-btn btn-number" data-number="5">5</button>
+                    <button class="basic-btn btn-number" data-number="6">6</button>
+
+                    <!-- Row 4 - Numbers 1,2,3 -->
+                    <button class="basic-btn btn-number" data-number="1">1</button>
+                    <button class="basic-btn btn-number" data-number="2">2</button>
+                    <button class="basic-btn btn-number" data-number="3">3</button>
+
+                    <!-- Row 5 - Zero, Decimal, Equals, Clear -->
+                    <button class="basic-btn btn-number btn-zero" data-number="0">0</button>
+                    <button class="basic-btn" data-action="decimal">.</button>
+                    <button class="basic-btn btn-equals" data-action="equals">=</button>
+                    <button class="basic-btn btn-clear" data-action="clear">C</button>
+                </div>
+
+                <div class="history-container">
+                    <div class="history-title">Calculation History</div>
+                    <div id="basic-history"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scientific Calculator -->
+        <div class="calculator scientific-calculator sci-calculator">
+            <div class="calculator-header">
+                <h1>SCIENTIFIC CALCULATOR</h1>
+                <div class="mode-indicator" id="modeIndicator">DEG</div>
+            </div>
+
+            <div class="calculator-display">
+                <input type="text" class="display" id="sci-display" value="0" readonly>
+            </div>
+
+            <div class="calculator-body">
+                <div class="calculator-buttons">
+                    <!-- Memory Functions -->
+                    <button class="sci-btn sci-btn-memory" data-action="mc">MC</button>
+                    <button class="sci-btn sci-btn-memory" data-action="mr">MR</button>
+                    <button class="sci-btn sci-btn-memory" data-action="ms">MS</button>
+                    <button class="sci-btn sci-btn-memory" data-action="m-plus">M+</button>
+                    <button class="sci-btn sci-btn-memory" data-action="m-minus">M-</button>
+                    <button class="sci-btn sci-btn-clear" data-action="clear-entry">CE</button>
+                    <button class="sci-btn sci-btn-clear" data-action="clear">C</button>
+
+                    <!-- Trigonometric Functions -->
+                    <button class="sci-btn sci-btn-function" data-action="sin">sin</button>
+                    <button class="sci-btn sci-btn-function" data-action="cos">cos</button>
+                    <button class="sci-btn sci-btn-function" data-action="tan">tan</button>
+                    <button class="sci-btn sci-btn-function" data-action="deg">DEG/RAD</button>
+                    <button class="sci-btn sci-btn-function" data-action="sin-inv">sin⁻¹</button>
+                    <button class="sci-btn sci-btn-function" data-action="cos-inv">cos⁻¹</button>
+                    <button class="sci-btn sci-btn-function" data-action="tan-inv">tan⁻¹</button>
+                    <button class="sci-btn sci-btn-function" data-action="pi">π</button>
+
+                    <!-- Power Functions -->
+                    <button class="sci-btn sci-btn-function" data-action="square">x²</button>
+                    <button class="sci-btn sci-btn-function" data-action="cube">x³</button>
+                    <button class="sci-btn sci-btn-function" data-action="sqrt">√x</button>
+                    <button class="sci-btn sci-btn-function" data-action="exp">eˣ</button>
+                    <button class="sci-btn sci-btn-function" data-action="ten-power">10ˣ</button>
+                    <button class="sci-btn sci-btn-function" data-action="e">e</button>
+
+                    <!-- Logarithmic Functions -->
+                    <button class="sci-btn sci-btn-function" data-action="ln">ln</button>
+                    <button class="sci-btn sci-btn-function" data-action="log">log</button>
+                    <button class="sci-btn sci-btn-function" data-action="factorial">n!</button>
+                    <button class="sci-btn sci-btn-function" data-action="reciprocal">1/x</button>
+                    <button class="sci-btn sci-btn-function" data-action="abs">|x|</button>
+                    <button class="sci-btn sci-btn-function" data-action="plus-minus">±</button>
+
+                    <!-- Number Pad -->
+                    <button class="sci-btn sci-btn-number" data-number="7">7</button>
+                    <button class="sci-btn sci-btn-number" data-number="8">8</button>
+                    <button class="sci-btn sci-btn-number" data-number="9">9</button>
+                    <button class="sci-btn sci-btn-operator" data-operation="divide">/</button>
+
+                    <button class="sci-btn sci-btn-number" data-number="4">4</button>
+                    <button class="sci-btn sci-btn-number" data-number="5">5</button>
+                    <button class="sci-btn sci-btn-number" data-number="6">6</button>
+                    <button class="sci-btn sci-btn-operator" data-operation="multiply">×</button>
+
+                    <button class="sci-btn sci-btn-number" data-number="1">1</button>
+                    <button class="sci-btn sci-btn-number" data-number="2">2</button>
+                    <button class="sci-btn sci-btn-number" data-number="3">3</button>
+                    <button class="sci-btn sci-btn-operator" data-operation="subtract">-</button>
+
+                    <button class="sci-btn sci-btn-number" data-number="0">0</button>
+                    <button class="sci-btn sci-btn-number" data-action="decimal">.</button>
+                    <button class="sci-btn sci-btn-equals" data-action="equals">=</button>
+                    <button class="sci-btn sci-btn-operator" data-operation="add">+</button>
+                </div>
+
+                <div class="history-container">
+                    <div class="history-title">Calculation History</div>
+                    <div id="sci-history"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/basic.js') }}"></script>
+</body>
+
+</html>
